@@ -24,4 +24,6 @@ A11yLens 0.1.0 uses static HTML parsing and simple heuristics. It does not rende
 - Heading order is a useful navigation heuristic, not by itself proof of a WCAG failure.
 - Dynamic content, shadow DOM, CSS-generated content, and runtime state are outside the scope of this static scanner.
 
+A11yLens can export findings as SARIF 2.1.0 with source locations, rule IDs, and severity levels. This format can be consumed by compatible code-scanning systems.
+
 A clean report means only that these specific checks did not find an issue. It does not mean that a page is accessible or WCAG-conformant.

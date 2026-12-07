@@ -46,7 +46,7 @@ def test_wrapping_label_is_accepted():
 
 
 def test_duplicate_id_reports_second_occurrence_line():
-    issues = scan_html('<html lang="en">\\n<div id="x"></div>\\n<p id="x"></p>\\n</html>')
+    issues = scan_html('<html lang="en">\n<div id="x"></div>\n<p id="x"></p>\n</html>')
     duplicate = next(issue for issue in issues if issue.rule_id == "duplicate-id")
     assert duplicate.line == 3
 
@@ -233,3 +233,38 @@ def test_block_element_implicitly_closes_paragraph():
     )
     image = next(issue for issue in issues if issue.rule_id == "image-alt")
     assert image.line == 1
+
+
+def test_whitespace_is_collapsed_in_accessible_names():
+    issues = scan_html(
+        '<html lang="en"><button>Save   changes</button></html>'
+    )
+    assert "interactive-name" not in [issue.rule_id for issue in issues]
+
+
+def test_line_numbers_are_preserved_for_multiline_html():
+    issues = scan_html(
+        '<html lang="en">\n\n<img src="missing-alt.png">\n</html>'
+    )
+    image = next(issue for issue in issues if issue.rule_id == "image-alt")
+    assert image.line == 3
+
+
+def test_script_and_style_text_do_not_name_a_button():
+    issues = scan_html(
+        '<html lang="en"><button><script>doSomething()</script>'
+        '<style>.hidden { display:none }</style></button></html>'
+    )
+    assert "interactive-name" in [issue.rule_id for issue in issues]
+
+
+def test_svg_title_can_name_a_button():
+    issues = scan_html(
+        '<html lang="en"><button><svg><title>Close</title></svg></button></html>'
+    )
+    assert "interactive-name" not in [issue.rule_id for issue in issues]
+
+
+def test_hidden_input_is_not_reported_as_unlabelled():
+    issues = scan_html('<html lang="en"><input type="hidden" name="token"></html>')
+    assert "form-label" not in [issue.rule_id for issue in issues]

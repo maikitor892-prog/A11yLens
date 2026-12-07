@@ -5,23 +5,25 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "a11ylens"
 version = "0.1.0"
-description = "A lightweight static accessibility checker for HTML."
+description = "A lightweight, dependency-free static accessibility checker for HTML."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{name = "maikitor892-prog"}]
-keywords = ["accessibility", "a11y", "html", "cli", "testing"]
+keywords = ["accessibility", "a11y", "html", "cli", "testing", "sarif"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",
   "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
-  "Operating System :: OS Independent",
+  "Typing :: Typed",
   "Topic :: Internet :: WWW/HTTP :: Site Management",
   "Topic :: Software Development :: Quality Assurance",
 ]
@@ -33,8 +35,17 @@ dev = ["pytest>=8.0", "ruff>=0.6"]
 [project.scripts]
 a11ylens = "a11ylens.cli:main"
 
+[project.urls]
+Homepage = "https://github.com/maikitor892-prog/A11yLens"
+Repository = "https://github.com/maikitor892-prog/A11yLens"
+Issues = "https://github.com/maikitor892-prog/A11yLens/issues"
+Changelog = "https://github.com/maikitor892-prog/A11yLens/blob/main/CHANGELOG.md"
+
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+a11ylens = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

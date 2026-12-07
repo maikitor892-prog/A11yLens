@@ -224,7 +224,10 @@ def scan_html(source: str, filename: str = "<string>") -> list[Issue]:
             if "alt" not in node.attrs:
                 add("image-alt", "Image submit control is missing an alt attribute.", node.line)
 
-        if node.tag in {"a", "button"} and not _is_hidden_in_tree(node, parents) and not _accessible_name(node, id_map):
+        is_link = node.tag == "a" and "href" in node.attrs
+        if (is_link or node.tag == "button") and not _is_hidden_in_tree(
+            node, parents
+        ) and not _accessible_name(node, id_map):
             add("interactive-name", f"<{node.tag}> has no detectable accessible name.", node.line)
 
         if node.tag == "input":

@@ -195,3 +195,13 @@ def test_hidden_ancestor_button_is_not_reported():
         '<html lang="en"><div aria-hidden="true"><button></button></div></html>'
     )
     assert "interactive-name" not in [issue.rule_id for issue in issues]
+
+
+def test_anchor_without_href_is_not_treated_as_link():
+    issues = scan_html('<html lang="en"><a></a></html>')
+    assert "interactive-name" not in [issue.rule_id for issue in issues]
+
+
+def test_empty_href_anchor_is_still_checked_as_link():
+    issues = scan_html('<html lang="en"><a href=""></a></html>')
+    assert "interactive-name" in [issue.rule_id for issue in issues]

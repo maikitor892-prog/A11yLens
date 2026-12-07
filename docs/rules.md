@@ -9,7 +9,9 @@ Name and Description Computation specification.
 | Rule ID | What it reports | Severity |
 | --- | --- | --- |
 | `html-lang` | Missing or empty `lang` on the first `html` element | Error |
-| `image-alt` | A visible `img` or image submit control without an `alt` attribute | Error |\n| `area-alt` | A linked image-map `area` without non-empty alternative text | Error |\n| `iframe-title` | A visible `iframe` without a non-empty `title` attribute | Error |
+| `image-alt` | A visible `img` or image submit control without an `alt` attribute | Error |
+| `area-alt` | A linked image-map `area` without non-empty alternative text | Error |
+| `iframe-title` | A visible `iframe` without a non-empty `title` attribute | Error |
 | `interactive-name` | A visible link or button without a detectable name; common input button types and image submit controls are also checked | Error |
 | `form-label` | A visible input, select, or textarea without a detectable label | Error |
 | `duplicate-id` | An ID value used more than once | Error |

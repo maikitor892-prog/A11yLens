@@ -51,7 +51,7 @@ def test_sarif_clean_file_returns_zero(tmp_path):
 
 def test_text_output_includes_rule_and_location(tmp_path, capsys):
     html = tmp_path / "page.html"
-    html.write_text('<html lang="en">\\n<img src="x.png">\\n</html>', encoding="utf-8")
+    html.write_text('<html lang="en">\n<img src="x.png">\n</html>', encoding="utf-8")
 
     result = main([str(html)])
 

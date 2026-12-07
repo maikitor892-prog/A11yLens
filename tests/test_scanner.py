@@ -159,7 +159,7 @@ def test_image_input_requires_alt():
 
 def test_hidden_heading_is_ignored_for_heading_order():
     issues = scan_html(
-        '<html lang="en"><h1>Title</h1><h2 hidden>Hidden</h2><h3>Section</h3></html>'
+        '<html lang="en"><h1>Title</h1><h3 hidden>Hidden</h3><h2>Section</h2></html>'
     )
     assert "heading-order" not in [issue.rule_id for issue in issues]
 

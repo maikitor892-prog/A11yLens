@@ -21,7 +21,7 @@ _VOID_TAGS = {
 _FORM_CONTROLS = {"input", "select", "textarea"}
 _HEADING_TAGS = {f"h{level}" for level in range(1, 7)}
 _NON_TEXT_TAGS = {"script", "style", "template", "noscript"}
-_WHITESPACE = re.compile(r"\\s+")
+_WHITESPACE = re.compile(r"\s+")
 
 
 @dataclass

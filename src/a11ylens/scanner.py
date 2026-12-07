@@ -251,6 +251,16 @@ def scan_html(source: str, filename: str = "<string>") -> list[Issue]:
         if node.tag == "input" and _normalise(node.attrs.get("type")).lower() == "image":
             if not hidden and "alt" not in node.attrs:
                 add("image-alt", "Image submit control is missing an alt attribute.", node.line)
+            elif not hidden and not _accessible_name(node, id_map):
+                add("interactive-name", "Image submit control has no detectable accessible name.", node.line)
+
+        if node.tag == "area" and "href" in node.attrs and not hidden:
+            if not _normalise(node.attrs.get("alt")):
+                add("area-alt", "Linked image-map area is missing a non-empty alt attribute.", node.line)
+
+        if node.tag == "iframe" and not hidden:
+            if not _normalise(node.attrs.get("title")):
+                add("iframe-title", "Iframe is missing a non-empty title attribute.", node.line)
 
         is_link = node.tag == "a" and "href" in node.attrs
         if (is_link or node.tag == "button") and not hidden and not _accessible_name(node, id_map):

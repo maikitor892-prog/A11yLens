@@ -139,7 +139,7 @@ def _accessible_name(
     labelledby = _normalise(node.attrs.get("aria-labelledby")).split()
     if labelledby:
         referenced = [
-            _accessible_name(id_map[reference], id_map, frozenset(next_visited) | {reference})
+            _accessible_name(id_map[reference], id_map, frozenset(next_visited))
             if reference in id_map else ""
             for reference in labelledby
         ]

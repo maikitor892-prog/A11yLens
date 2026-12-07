@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use A11yLens, please cite the project repository."
+title: "A11yLens"
+type: software
+authors:
+  - name: "maikitor892-prog"
+repository-code: "https://github.com/maikitor892-prog/A11yLens"
+license: MIT

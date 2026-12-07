@@ -9,6 +9,13 @@ issues. Results are available in the terminal, JSON, or SARIF 2.1.0.
 > heuristic checks. It does not certify WCAG conformance and cannot replace
 > manual, keyboard, browser, or assistive-technology testing.
 
+## Why A11yLens?
+
+- Runs locally against HTML files or build output directories.
+- Has no third-party runtime dependencies, browser engine, API key, or hosted service requirement.
+- Produces terminal output for people and JSON or SARIF for other tools.
+- Keeps its scope intentionally small and documents what static analysis cannot determine.
+
 ## What it checks
 
 - Images and image submit controls missing alternative text
@@ -99,7 +106,13 @@ service.
 
 ## Development
 
-Run the test suite and lint locally:
+Run the complete local checks with the Makefile:
+
+```bash
+make check
+```
+
+Or run each command separately:
 
 ```bash
 pytest

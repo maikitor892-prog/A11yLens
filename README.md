@@ -5,9 +5,9 @@ A lightweight, developer-friendly static accessibility checker for HTML.
 A11yLens scans local HTML files and reports a focused set of common accessibility
 issues. Results are available in the terminal, JSON, or SARIF 2.1.0.
 
-> **Project status:** early development (0.1.0). A11yLens uses static, heuristic
-> checks. It does not certify WCAG conformance and cannot replace manual,
-> keyboard, browser, or assistive-technology testing.
+> **Project status:** early development (0.1.0, unreleased). A11yLens uses static,
+> heuristic checks. It does not certify WCAG conformance and cannot replace
+> manual, keyboard, browser, or assistive-technology testing.
 
 ## What it checks
 
@@ -36,7 +36,13 @@ Clone the repository and install it:
 ```bash
 git clone https://github.com/maikitor892-prog/A11yLens.git
 cd A11yLens
-python -m pip install -e .
+python -m pip install .
+```
+
+For development, install the optional test and lint dependencies:
+
+```bash
+python -m pip install -e ".[dev]"
 ```
 
 ## Usage
@@ -81,7 +87,7 @@ a11ylens ./website --format sarif --output a11ylens.sarif
 | --- | --- |
 | `0` | No error-level findings were detected |
 | `1` | At least one error-level finding was detected |
-| `2` | The supplied path is invalid |
+| `2` | The supplied path is invalid or an input/output operation failed |
 
 Warnings alone do not cause exit code `1`. The exit code makes A11yLens usable
 in local scripts and CI pipelines; the project does not require a hosted CI
@@ -89,16 +95,16 @@ service.
 
 ## Development
 
-Install the development dependencies and run the test suite locally:
+Run the test suite and lint locally:
 
 ```bash
-python -m pip install -e ".[dev]"
 pytest
 ruff check .
 ```
 
-The test suite covers scanner rules, common accessible-name patterns, command
-line output, exit codes, and SARIF structure.
+The tests cover scanner rules, common accessible-name patterns, hidden-state
+handling, directory scanning, command-line output, exit codes, and SARIF
+structure. See [local validation](docs/validation.md) for the full checklist.
 
 ## Project principles
 
@@ -107,6 +113,7 @@ line output, exit codes, and SARIF structure.
 - Document heuristic behaviour and known blind spots.
 - Never describe a clean static scan as proof that a page is accessible.
 - Keep the core scanner lightweight and usable offline.
+- Do not run hosted CI automatically; contributors can validate changes locally.
 
 ## Roadmap
 
@@ -114,6 +121,7 @@ line output, exit codes, and SARIF structure.
 - [x] JSON output, exit codes, and SARIF 2.1.0
 - [x] Initial regression tests for naming, labels, and common edge cases
 - [x] Rule documentation and explicit limitations
+- [x] Local-only validation guidance
 - [ ] Expand HTML parsing and ARIA edge-case coverage
 - [ ] Add representative real-world HTML fixtures
 - [ ] Evaluate browser-assisted checks as a separate optional component
@@ -123,8 +131,17 @@ Roadmap items are goals, not promises or release dates.
 ## Contributing
 
 Bug reports, focused feature requests, tests, and documentation improvements
-are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull
-request.
+are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) before opening a pull request.
+
+## Support and security
+
+For usage questions and troubleshooting, see [SUPPORT.md](SUPPORT.md).
+For private vulnerability reports, see [SECURITY.md](SECURITY.md).
+
+## Citation
+
+If you use A11yLens in research or a project, see [CITATION.cff](CITATION.cff).
 
 ## License
 

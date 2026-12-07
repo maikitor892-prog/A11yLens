@@ -1,4 +1,4 @@
-from a11ylens.scanner import scan_html
+from a11ylens.scanner import scan_html, scan_path
 
 
 def rule_ids(html: str) -> list[str]:
@@ -167,3 +167,24 @@ def test_hidden_heading_is_ignored_for_heading_order():
 def test_hidden_button_is_not_reported():
     issues = scan_html('<html lang="en"><button hidden></button></html>')
     assert "interactive-name" not in [issue.rule_id for issue in issues]
+
+
+def test_scan_path_recurses_into_html_and_htm_files(tmp_path):
+    nested = tmp_path / "nested"
+    nested.mkdir()
+    (tmp_path / "index.html").write_text(
+        '<html lang="en"><img src="one.png"></html>', encoding="utf-8"
+    )
+    (nested / "page.htm").write_text(
+        '<html lang="en"><button></button></html>', encoding="utf-8"
+    )
+    (nested / "ignored.txt").write_text("not HTML", encoding="utf-8")
+
+    issues = scan_path(tmp_path)
+
+    assert {issue.rule_id for issue in issues} == {"image-alt", "interactive-name"}
+    assert len({issue.file for issue in issues}) == 2
+
+
+def test_scan_path_returns_no_findings_for_empty_directory(tmp_path):
+    assert scan_path(tmp_path) == []

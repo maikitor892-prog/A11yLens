@@ -21,7 +21,12 @@ _VOID_TAGS = {
 _FORM_CONTROLS = {"input", "select", "textarea"}
 _HEADING_TAGS = {f"h{level}" for level in range(1, 7)}
 _NON_TEXT_TAGS = {"script", "style", "template", "noscript"}
-_WHITESPACE = re.compile(r"\s+")
+_WHITESPACE = re.compile(r"\\s+")
+_P_CLOSING_TAGS = {
+    "address", "article", "aside", "blockquote", "div", "dl", "fieldset",
+    "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header",
+    "hr", "main", "nav", "ol", "p", "pre", "section", "table", "ul",
+}
 
 
 @dataclass
@@ -42,12 +47,21 @@ class _TreeParser(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         tag = tag.lower()
+
+        # A new block-level element implicitly closes an open paragraph.
+        if tag in _P_CLOSING_TAGS:
+            for index in range(len(self.stack) - 1, 0, -1):
+                if self.stack[index].tag == "p":
+                    del self.stack[index:]
+                    break
+
         # HTML implicitly closes these elements when another of the same kind starts.
         if tag in {"li", "dt", "dd", "option", "tr", "th", "td"}:
             for index in range(len(self.stack) - 1, 0, -1):
                 if self.stack[index].tag == tag:
                     del self.stack[index:]
                     break
+
         node = Node(tag, dict(attrs), self.getpos()[0])
         self.stack[-1].children.append(node)
         if tag not in _VOID_TAGS:
@@ -85,8 +99,20 @@ def _is_hidden(node: Node) -> bool:
         return True
     if node.tag == "input" and _normalise(node.attrs.get("type")).lower() == "hidden":
         return True
-    style = _normalise(node.attrs.get("style")).lower().replace(" ", "")
-    return "display:none" in style or "visibility:hidden" in style
+
+    # Parse declarations rather than searching substrings (e.g. display:noneish).
+    style = node.attrs.get("style") or ""
+    for declaration in style.split(";"):
+        if ":" not in declaration:
+            continue
+        property_name, value = declaration.split(":", 1)
+        property_name = property_name.strip().lower()
+        value = value.split("!important", 1)[0].strip().lower()
+        if property_name == "display" and value == "none":
+            return True
+        if property_name == "visibility" and value in {"hidden", "collapse"}:
+            return True
+    return False
 
 
 def _text_content(node: Node) -> str:
@@ -217,24 +243,24 @@ def scan_html(source: str, filename: str = "<string>") -> list[Issue]:
                 ids.add(element_id)
 
     for node in nodes:
-        if node.tag == "img" and "alt" not in node.attrs:
+        hidden = _is_hidden_in_tree(node, parents)
+
+        if node.tag == "img" and not hidden and "alt" not in node.attrs:
             add("image-alt", "Image is missing an alt attribute.", node.line)
 
         if node.tag == "input" and _normalise(node.attrs.get("type")).lower() == "image":
-            if "alt" not in node.attrs:
+            if not hidden and "alt" not in node.attrs:
                 add("image-alt", "Image submit control is missing an alt attribute.", node.line)
 
         is_link = node.tag == "a" and "href" in node.attrs
-        if (is_link or node.tag == "button") and not _is_hidden_in_tree(
-            node, parents
-        ) and not _accessible_name(node, id_map):
+        if (is_link or node.tag == "button") and not hidden and not _accessible_name(node, id_map):
             add("interactive-name", f"<{node.tag}> has no detectable accessible name.", node.line)
 
         if node.tag == "input":
             input_type = _normalise(node.attrs.get("type")).lower()
-            if input_type in {"button", "submit", "reset"} and not _is_hidden_in_tree(node, parents):
+            if input_type in {"button", "submit", "reset"} and not hidden:
                 if not _accessible_name(node, id_map):
-                    add("interactive-name", f"<input type=\"{input_type}\"> has no detectable accessible name.", node.line)
+                    add("interactive-name", f'<input type="{input_type}"> has no detectable accessible name.', node.line)
 
         labelledby = _normalise(node.attrs.get("aria-labelledby")).split()
         missing_references = [reference for reference in labelledby if reference not in ids]
@@ -254,7 +280,7 @@ def scan_html(source: str, filename: str = "<string>") -> list[Issue]:
             ):
                 add("label-reference", f'Label points to missing form control id "{target_id}".', node.line)
 
-        if node.tag in _FORM_CONTROLS and not _is_hidden_in_tree(node, parents):
+        if node.tag in _FORM_CONTROLS and not hidden:
             input_type = _normalise(node.attrs.get("type")).lower()
             if node.tag == "input" and input_type in {
                 "hidden", "submit", "button", "reset", "image"

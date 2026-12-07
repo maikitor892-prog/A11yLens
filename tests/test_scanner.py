@@ -86,3 +86,79 @@ def test_aria_labelledby_missing_id_is_reported():
 def test_label_with_missing_target_is_reported():
     issues = scan_html('<html lang="en"><label for="unknown">Email</label></html>')
     assert "label-reference" in [issue.rule_id for issue in issues]
+
+
+def test_hidden_descendant_does_not_name_button():
+    issues = scan_html(
+        '<html lang="en"><button><span hidden>Close</span></button></html>'
+    )
+    assert "interactive-name" in [issue.rule_id for issue in issues]
+
+
+def test_title_fallback_names_link():
+    issues = scan_html('<html lang="en"><a href="/" title="Home"></a></html>')
+    assert "interactive-name" not in [issue.rule_id for issue in issues]
+
+
+def test_aria_labelledby_resolves_referenced_text():
+    issues = scan_html(
+        '<html lang="en"><span id="label">Save changes</span>'
+        '<button aria-labelledby="label"></button></html>'
+    )
+    assert "interactive-name" not in [issue.rule_id for issue in issues]
+
+
+def test_aria_labelledby_supports_multiple_references():
+    issues = scan_html(
+        '<html lang="en"><span id="first">Save</span>'
+        '<span id="second">changes</span>'
+        '<button aria-labelledby="first second"></button></html>'
+    )
+    assert "interactive-name" not in [issue.rule_id for issue in issues]
+
+
+def test_aria_labelledby_cycle_does_not_crash_or_create_name():
+    issues = scan_html(
+        '<html lang="en"><span id="label" aria-labelledby="button"></span>'
+        '<button id="button" aria-labelledby="label"></button></html>'
+    )
+    assert "interactive-name" in [issue.rule_id for issue in issues]
+
+
+def test_empty_explicit_label_is_not_accepted():
+    issues = scan_html(
+        '<html lang="en"><label for="email"></label><input id="email">'
+    )
+    assert "form-label" in [issue.rule_id for issue in issues]
+
+
+def test_aria_labelledby_can_label_form_control():
+    issues = scan_html(
+        '<html lang="en"><span id="email-label">Email</span>'
+        '<input aria-labelledby="email-label"></html>'
+    )
+    assert "form-label" not in [issue.rule_id for issue in issues]
+
+
+def test_input_submit_uses_value_as_accessible_name():
+    issues = scan_html(
+        '<html lang="en"><input type="submit" value="Send"></html>'
+    )
+    assert "interactive-name" not in [issue.rule_id for issue in issues]
+
+
+def test_input_submit_without_value_is_reported():
+    issues = scan_html('<html lang="en"><input type="submit">')
+    assert "interactive-name" in [issue.rule_id for issue in issues]
+
+
+def test_image_input_requires_alt():
+    issues = scan_html('<html lang="en"><input type="image" src="send.png">')
+    assert "image-alt" in [issue.rule_id for issue in issues]
+
+
+def test_hidden_heading_is_ignored_for_heading_order():
+    issues = scan_html(
+        '<html lang="en"><h1>Title</h1><h2 hidden>Hidden</h2><h3>Section</h3></html>'
+    )
+    assert "heading-order" not in [issue.rule_id for issue in issues]

@@ -9,8 +9,8 @@ Name and Description Computation specification.
 | Rule ID | What it reports | Severity |
 | --- | --- | --- |
 | `html-lang` | Missing or empty `lang` on the first `html` element | Error |
-| `image-alt` | A visible `img` or image submit control without an `alt` attribute | Error |
-| `interactive-name` | A visible link or button without a detectable name; common input button types are also checked | Error |
+| `image-alt` | A visible `img` or image submit control without an `alt` attribute | Error |\n| `area-alt` | A linked image-map `area` without non-empty alternative text | Error |\n| `iframe-title` | A visible `iframe` without a non-empty `title` attribute | Error |
+| `interactive-name` | A visible link or button without a detectable name; common input button types and image submit controls are also checked | Error |
 | `form-label` | A visible input, select, or textarea without a detectable label | Error |
 | `duplicate-id` | An ID value used more than once | Error |
 | `aria-labelledby-reference` | An `aria-labelledby` value that references an ID not found in the document | Error |
@@ -34,7 +34,7 @@ case, labelable custom elements, or every browser-specific HTML parsing rule.
 
 ## Important limitations
 
-- An empty `alt` attribute is accepted because it can be correct for decorative images.
+- An empty `alt` attribute is accepted for ordinary images because it can be correct for decorative images. Linked image-map areas require non-empty `alt` text, and image submit controls require a detectable name.
 - A present `aria-label` is treated as a name; A11yLens does not judge whether its wording is useful.
 - `aria-labelledby` references are checked for existing IDs and common referenced text, but the complete ARIA naming algorithm is not implemented.
 - Hidden-state detection recognises the `hidden` attribute, `aria-hidden="true"`,

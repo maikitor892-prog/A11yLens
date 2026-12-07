@@ -91,3 +91,13 @@ def test_sarif_clean_report_contains_empty_results(tmp_path):
     report = json.loads(output.read_text(encoding="utf-8"))
     assert result == 0
     assert report["runs"][0]["results"] == []
+
+
+def test_report_write_error_returns_two(tmp_path, capsys):
+    html = tmp_path / "page.html"
+    html.write_text('<html lang="en"><h1>Hello</h1></html>', encoding="utf-8")
+
+    result = main([str(html), "--output", str(tmp_path)])
+
+    assert result == 2
+    assert "could not write report" in capsys.readouterr().err

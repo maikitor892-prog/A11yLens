@@ -37,9 +37,9 @@ case, labelable custom elements, or every browser-specific HTML parsing rule.
 - An empty `alt` attribute is accepted because it can be correct for decorative images.
 - A present `aria-label` is treated as a name; A11yLens does not judge whether its wording is useful.
 - `aria-labelledby` references are checked for existing IDs and common referenced text, but the complete ARIA naming algorithm is not implemented.
-- Hidden-state detection only recognises the `hidden` attribute, `aria-hidden="true"`,
+- Hidden-state detection recognises the `hidden` attribute, `aria-hidden="true"`,
   hidden input types, and simple inline `display:none` / `visibility:hidden` styles.
-  It cannot determine computed visibility or hidden ancestors in every case.
+  It follows these markers through ancestors, but cannot determine computed CSS visibility.
 - Label detection is intentionally conservative and does not cover every HTML or ARIA naming pattern.
 - Heading order is a navigation heuristic, not by itself proof of a WCAG failure.
 - Dynamic content, shadow DOM, CSS-generated content, iframes, and runtime state are outside the scope of this static scanner.

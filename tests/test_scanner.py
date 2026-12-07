@@ -162,3 +162,8 @@ def test_hidden_heading_is_ignored_for_heading_order():
         '<html lang="en"><h1>Title</h1><h2 hidden>Hidden</h2><h3>Section</h3></html>'
     )
     assert "heading-order" not in [issue.rule_id for issue in issues]
+
+
+def test_hidden_button_is_not_reported():
+    issues = scan_html('<html lang="en"><button hidden></button></html>')
+    assert "interactive-name" not in [issue.rule_id for issue in issues]

@@ -1,0 +1,67 @@
+from a11ylens.scanner import scan_html
+
+
+def rule_ids(html: str) -> list[str]:
+    return [issue.rule_id for issue in scan_html(html)]
+
+
+def test_missing_image_alt_is_reported():
+    assert "image-alt" in rule_ids('<html lang="en"><img src="photo.png"></html>')
+
+
+def test_empty_alt_is_allowed_for_decorative_image():
+    assert "image-alt" not in rule_ids('<html lang="en"><img src="divider.png" alt=""></html>')
+
+
+def test_image_alt_names_link():
+    assert "interactive-name" not in rule_ids(
+        '<html lang="en"><a href="/"><img src="logo.png" alt="Home"></a></html>'
+    )
+
+
+def test_button_without_name_is_reported():
+    assert "interactive-name" in rule_ids('<html lang="en"><button></button></html>')
+
+
+def test_aria_label_names_button():
+    assert "interactive-name" not in rule_ids(
+        '<html lang="en"><button aria-label="Close"></button></html>'
+    )
+
+
+def test_form_control_requires_label():
+    assert "form-label" in rule_ids('<html lang="en"><input id="email"></html>')
+
+
+def test_explicit_label_is_accepted():
+    assert "form-label" not in rule_ids(
+        '<html lang="en"><label for="email">Email</label><input id="email">'
+    )
+
+
+def test_wrapping_label_is_accepted():
+    assert "form-label" not in rule_ids(
+        '<html lang="en"><label>Email <input></label></html>'
+    )
+
+
+def test_duplicate_id_reports_second_occurrence_line():
+    issues = scan_html('<html lang="en">\n<div id="x"></div>\n<p id="x"></p>\n</html>')
+    duplicate = next(issue for issue in issues if issue.rule_id == "duplicate-id")
+    assert duplicate.line == 3
+
+
+def test_missing_language_is_reported():
+    assert "html-lang" in rule_ids("<html><body>Hello</body></html>")
+
+
+def test_heading_jump_is_warning():
+    issues = scan_html('<html lang="en"><h1>Title</h1><h3>Section</h3></html>')
+    heading = next(issue for issue in issues if issue.rule_id == "heading-order")
+    assert heading.severity == "warning"
+
+
+def test_normal_heading_sequence_is_accepted():
+    assert "heading-order" not in rule_ids(
+        '<html lang="en"><h1>Title</h1><h2>Section</h2><h3>Detail</h3></html>'
+    )

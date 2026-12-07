@@ -115,7 +115,7 @@ def _text_content(node: Node) -> str:
             else:
                 parts.append(_text_content(child))
         else:
-            parts.append(_text_content(child, id_map, visited))
+            parts.append(_text_content(child))
     return _normalise(" ".join(parts))
 
 

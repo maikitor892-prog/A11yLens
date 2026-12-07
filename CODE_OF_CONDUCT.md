@@ -1,22 +1,30 @@
-# Contributor Covenant Code of Conduct
+# A11yLens Code of Conduct
 
-## Our pledge
+## Our commitment
 
-We are committed to making participation in this project a welcoming and respectful experience for everyone.
+We want participation in A11yLens to be a respectful, constructive, and
+welcoming experience for everyone, regardless of background or experience.
 
-## Expected behavior
+## Expected behaviour
 
-- Be respectful and constructive.
-- Accept differing viewpoints and feedback.
-- Focus criticism on ideas and code, not people.
+- Be respectful and considerate.
+- Give and receive constructive feedback in good faith.
+- Focus criticism on ideas, implementation, and evidence rather than people.
 - Help keep discussions welcoming and accessible.
+- Respect different perspectives and experiences.
 
-## Unacceptable behavior
+## Unacceptable behaviour
 
-Harassment, insults, discrimination, intimidation, and deliberate disruption are not acceptable.
+Harassment, insults, discrimination, intimidation, threats, and deliberate
+disruption are not acceptable in project spaces or interactions representing
+the project.
 
 ## Enforcement
 
-Project maintainers may remove comments, reject contributions, or restrict participation when this code is not followed. Reports should be sent privately to the maintainers through GitHub.
+Maintainers may edit or remove comments, reject contributions, or restrict
+participation when this code is not followed. To report a concern, contact the
+maintainers privately through GitHub. Do not post sensitive personal
+information in a public issue.
 
-This code of conduct applies to project spaces and public interactions representing the project.
+This code applies to the repository, its issue and pull request discussions,
+and public spaces where someone is officially representing A11yLens.

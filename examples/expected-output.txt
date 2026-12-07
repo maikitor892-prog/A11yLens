@@ -1,0 +1,3 @@
+A11yLens: 2 issue(s) found.
+examples/sample.html:10: error: image-alt: Image is missing an alt attribute.
+examples/sample.html:11: error: interactive-name: <button> has no detectable accessible name.

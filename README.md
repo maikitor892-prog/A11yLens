@@ -22,7 +22,8 @@ issues. Results are available in the terminal, JSON, or SARIF 2.1.0.
 - Skipped visible heading levels (reported as warnings)
 
 See [the rule reference](docs/rules.md) for rule IDs, severity, recognised
-patterns, and known limitations.
+patterns, and known limitations. The [architecture notes](docs/architecture.md)
+describe the scanner pipeline and testing strategy.
 
 ## Requirements
 

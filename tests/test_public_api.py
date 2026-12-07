@@ -1,7 +1,7 @@
 from a11ylens import Issue, __version__, scan_file, scan_html, scan_path
 
 
-def test_public_api_exports_scanner_and_issue_model(tmp_path):
+def test_public_api_exports_scanner_and_issue_model():
     assert __version__ == "0.1.0"
     assert Issue is not None
     assert callable(scan_html)

@@ -51,6 +51,12 @@ Create a JSON report:
 a11ylens ./website --format json --output report.json
 ```
 
+Create a SARIF 2.1.0 report for compatible code-scanning tools:
+
+```bash
+a11ylens ./website --format sarif --output a11ylens.sarif
+```
+
 A11yLens returns exit code `1` when it finds an error-level issue, making it suitable for CI. It returns `0` when no error-level issues are found and `2` when the supplied path is invalid.
 
 ## Development
@@ -65,7 +71,7 @@ ruff check .
 
 - [x] Initial Python CLI and static HTML checks
 - [x] JSON output and CI exit codes
-- [ ] SARIF output for code-scanning workflows
+- [x] SARIF 2.1.0 output for code-scanning workflows
 - [ ] More robust accessible-name computation
 - [ ] Additional HTML and ARIA checks with dedicated tests
 - [ ] Browser-based checks for rendered pages

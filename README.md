@@ -53,6 +53,16 @@ Scan a directory recursively:
 a11ylens ./website
 ```
 
+Try the included examples:
+
+```bash
+a11ylens examples/sample-clean.html
+a11ylens examples/sample.html
+```
+
+The clean example should return `0`; the intentionally problematic sample
+demonstrates findings and should return `1`.
+
 Create a JSON report:
 
 ```bash

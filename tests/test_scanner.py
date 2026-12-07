@@ -268,3 +268,43 @@ def test_svg_title_can_name_a_button():
 def test_hidden_input_is_not_reported_as_unlabelled():
     issues = scan_html('<html lang="en"><input type="hidden" name="token"></html>')
     assert "form-label" not in [issue.rule_id for issue in issues]
+
+
+def test_image_submit_control_with_empty_alt_is_reported():
+    issues = scan_html(
+        '<html lang="en"><input type="image" src="send.png" alt=""></html>'
+    )
+    assert "interactive-name" in [issue.rule_id for issue in issues]
+
+
+def test_image_submit_control_with_aria_label_is_accepted():
+    issues = scan_html(
+        '<html lang="en"><input type="image" src="send.png" alt="" aria-label="Send form">'
+    )
+    assert "interactive-name" not in [issue.rule_id for issue in issues]
+
+
+def test_linked_area_requires_non_empty_alt():
+    issues = scan_html(
+        '<html lang="en"><map name="products"><area href="/item" alt=""></map></html>'
+    )
+    assert "area-alt" in [issue.rule_id for issue in issues]
+
+
+def test_linked_area_with_alt_is_accepted():
+    issues = scan_html(
+        '<html lang="en"><map name="products"><area href="/item" alt="Product"></map></html>'
+    )
+    assert "area-alt" not in [issue.rule_id for issue in issues]
+
+
+def test_iframe_requires_non_empty_title():
+    issues = scan_html('<html lang="en"><iframe src="/embed"></iframe></html>')
+    assert "iframe-title" in [issue.rule_id for issue in issues]
+
+
+def test_iframe_with_title_is_accepted():
+    issues = scan_html(
+        '<html lang="en"><iframe src="/embed" title="Product video"></iframe></html>'
+    )
+    assert "iframe-title" not in [issue.rule_id for issue in issues]

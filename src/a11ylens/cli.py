@@ -107,7 +107,11 @@ def main(argv: list[str] | None = None) -> int:
         report = "\n".join(lines)
 
     if args.output:
-        Path(args.output).write_text(report + "\n", encoding="utf-8")
+        try:
+            Path(args.output).write_text(report + "\n", encoding="utf-8")
+        except OSError as exc:
+            print(f"Error: could not write report: {exc}", file=sys.stderr)
+            return 2
     elif not args.quiet:
         print(report)
 

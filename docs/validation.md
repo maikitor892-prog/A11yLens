@@ -12,6 +12,8 @@ Use Python 3.10 or newer:
 python -m pip install -e ".[dev]"
 ```
 
+Alternatively, run both the test suite and lint checks with `make check`.
+
 ## 2. Run tests
 
 ```bash

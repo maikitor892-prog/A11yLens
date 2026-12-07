@@ -188,3 +188,10 @@ def test_scan_path_recurses_into_html_and_htm_files(tmp_path):
 
 def test_scan_path_returns_no_findings_for_empty_directory(tmp_path):
     assert scan_path(tmp_path) == []
+
+
+def test_hidden_ancestor_button_is_not_reported():
+    issues = scan_html(
+        '<html lang="en"><div aria-hidden="true"><button></button></div></html>'
+    )
+    assert "interactive-name" not in [issue.rule_id for issue in issues]

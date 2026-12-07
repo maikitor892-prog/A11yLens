@@ -65,3 +65,24 @@ def test_normal_heading_sequence_is_accepted():
     assert "heading-order" not in rule_ids(
         '<html lang="en"><h1>Title</h1><h2>Section</h2><h3>Detail</h3></html>'
     )
+
+
+
+def test_aria_labelledby_with_existing_id_is_accepted():
+    issues = scan_html(
+        '<html lang="en"><span id="close">Close</span>'
+        '<button aria-labelledby="close"></button></html>'
+    )
+    assert "interactive-name" not in [issue.rule_id for issue in issues]
+    assert "aria-labelledby-reference" not in [issue.rule_id for issue in issues]
+
+
+def test_aria_labelledby_missing_id_is_reported():
+    issues = scan_html('<html lang="en"><button aria-labelledby="missing"></button></html>')
+    assert "interactive-name" in [issue.rule_id for issue in issues]
+    assert "aria-labelledby-reference" in [issue.rule_id for issue in issues]
+
+
+def test_label_with_missing_target_is_reported():
+    issues = scan_html('<html lang="en"><label for="unknown">Email</label></html>')
+    assert "label-reference" in [issue.rule_id for issue in issues]

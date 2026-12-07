@@ -45,7 +45,7 @@ case, labelable custom elements, or every browser-specific HTML parsing rule.
 - Hidden images are excluded from missing-alt findings when the scanner can detect their hidden state.
 - Label detection is intentionally conservative and does not cover every HTML or ARIA naming pattern.
 - Heading order is a navigation heuristic, not by itself proof of a WCAG failure.
-- Dynamic content, shadow DOM, CSS-generated content, iframes, and runtime state are outside the scope of this static scanner.
+- Dynamic content inside embedded frames, shadow DOM, CSS-generated content, and runtime state are outside the scope of this static scanner. The iframe rule checks only the embedding element's title attribute.
 - Malformed HTML is parsed tolerantly, but the parser is not a full browser HTML parser. It handles a limited set of implicit paragraph closures.
 
 A11yLens can export findings as SARIF 2.1.0 with source locations, rule IDs,

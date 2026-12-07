@@ -205,7 +205,6 @@ def scan_html(source: str, filename: str = "<string>") -> list[Issue]:
                 ids.add(element_id)
 
     for node in nodes:
-        element_id = _normalise(node.attrs.get("id"))
         if node.tag == "img" and "alt" not in node.attrs:
             add("image-alt", "Image is missing an alt attribute.", node.line)
 
@@ -213,12 +212,12 @@ def scan_html(source: str, filename: str = "<string>") -> list[Issue]:
             if "alt" not in node.attrs:
                 add("image-alt", "Image submit control is missing an alt attribute.", node.line)
 
-        if node.tag in {"a", "button"} and not _accessible_name(node, id_map):
+        if node.tag in {"a", "button"} and not _is_hidden(node) and not _accessible_name(node, id_map):
             add("interactive-name", f"<{node.tag}> has no detectable accessible name.", node.line)
 
         if node.tag == "input":
             input_type = _normalise(node.attrs.get("type")).lower()
-            if input_type in {"button", "submit", "reset"}:
+            if input_type in {"button", "submit", "reset"} and not _is_hidden(node):
                 if not _accessible_name(node, id_map):
                     add("interactive-name", f"<input type=\"{input_type}\"> has no detectable accessible name.", node.line)
 
@@ -240,7 +239,7 @@ def scan_html(source: str, filename: str = "<string>") -> list[Issue]:
             ):
                 add("label-reference", f'Label points to missing form control id "{target_id}".', node.line)
 
-        if node.tag in _FORM_CONTROLS:
+        if node.tag in _FORM_CONTROLS and not _is_hidden(node):
             input_type = _normalise(node.attrs.get("type")).lower()
             if node.tag == "input" and input_type in {
                 "hidden", "submit", "button", "reset", "image"

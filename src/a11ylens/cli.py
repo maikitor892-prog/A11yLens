@@ -85,7 +85,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Error: not a file or directory: {target}", file=sys.stderr)
         return 2
 
-    issues = scan_path(target)
+    try:
+        issues = scan_path(target)
+    except OSError as exc:
+        print(f"Error: could not read input: {exc}", file=sys.stderr)
+        return 2
+
     if args.format == "json":
         report = json.dumps([issue.to_dict() for issue in issues], indent=2)
     elif args.format == "sarif":

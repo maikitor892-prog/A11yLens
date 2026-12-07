@@ -2,20 +2,27 @@
 
 A lightweight, developer-friendly static accessibility checker for HTML.
 
-A11yLens scans local HTML files and reports common accessibility issues in the terminal or as JSON. It is designed to be easy to run locally and in continuous integration.
+A11yLens scans local HTML files and reports a focused set of common accessibility
+issues. Results are available in the terminal, JSON, or SARIF 2.1.0.
 
-> **Project status:** early development (0.1.0). A11yLens performs heuristic, static checks. It does not certify WCAG conformance and cannot replace manual testing or assistive-technology testing.
+> **Project status:** early development (0.1.0). A11yLens uses static, heuristic
+> checks. It does not certify WCAG conformance and cannot replace manual,
+> keyboard, browser, or assistive-technology testing.
 
-## Features
+## What it checks
 
-The first version checks for:
-
-- Images missing an `alt` attribute
+- Images and image submit controls missing an `alt` attribute
 - Links and buttons without a detectable accessible name
-- Form controls without a detectable label
+- Common submit, reset, and button input controls without a detectable name
+- Input, select, and textarea controls without a detectable label
 - Missing or empty document language
 - Duplicate HTML IDs
-- Skipped heading levels (reported as warnings)
+- Missing references in `aria-labelledby`
+- Labels whose `for` attribute points to no form control
+- Skipped visible heading levels (reported as warnings)
+
+See [the rule reference](docs/rules.md) for rule IDs, severity, recognised
+patterns, and known limitations.
 
 ## Requirements
 
@@ -57,9 +64,21 @@ Create a SARIF 2.1.0 report for compatible code-scanning tools:
 a11ylens ./website --format sarif --output a11ylens.sarif
 ```
 
-A11yLens returns exit code `1` when it finds an error-level issue, making it suitable for CI. It returns `0` when no error-level issues are found and `2` when the supplied path is invalid.
+### Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | No error-level findings were detected |
+| `1` | At least one error-level finding was detected |
+| `2` | The supplied path is invalid |
+
+Warnings alone do not cause exit code `1`. The exit code makes A11yLens usable
+in local scripts and CI pipelines; the project does not require a hosted CI
+service.
 
 ## Development
+
+Install the development dependencies and run the test suite locally:
 
 ```bash
 python -m pip install -e ".[dev]"
@@ -67,21 +86,34 @@ pytest
 ruff check .
 ```
 
+The test suite covers scanner rules, common accessible-name patterns, command
+line output, exit codes, and SARIF structure.
+
+## Project principles
+
+- Prefer useful findings over a large number of speculative rules.
+- Add regression tests when fixing a bug or introducing a rule.
+- Document heuristic behaviour and known blind spots.
+- Never describe a clean static scan as proof that a page is accessible.
+- Keep the core scanner lightweight and usable offline.
+
 ## Roadmap
 
 - [x] Initial Python CLI and static HTML checks
-- [x] JSON output and CI exit codes
-- [x] SARIF 2.1.0 output for code-scanning workflows
-- [ ] More robust accessible-name computation
-- [ ] Additional HTML and ARIA checks with dedicated tests
-- [ ] Browser-based checks for rendered pages
-- [ ] Documentation and real-world test fixtures
+- [x] JSON output, exit codes, and SARIF 2.1.0
+- [x] Initial regression tests for naming, labels, and common edge cases
+- [x] Rule documentation and explicit limitations
+- [ ] Expand HTML parsing and ARIA edge-case coverage
+- [ ] Add representative real-world HTML fixtures
+- [ ] Evaluate browser-assisted checks as a separate optional component
 
 Roadmap items are goals, not promises or release dates.
 
 ## Contributing
 
-Bug reports, focused feature requests, tests, and documentation improvements are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+Bug reports, focused feature requests, tests, and documentation improvements
+are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull
+request.
 
 ## License
 

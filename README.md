@@ -70,7 +70,8 @@ a11ylens examples/sample.html
 ```
 
 The clean example should return `0`; the intentionally problematic sample
-demonstrates findings and should return `1`.
+demonstrates findings and should return `1`. Its expected terminal output is
+provided in [examples/expected-output.txt](examples/expected-output.txt).
 
 Create a JSON report:
 

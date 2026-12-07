@@ -21,7 +21,7 @@ class Node:
     tag: str
     attrs: dict[str, str | None]
     line: int
-    children: list["Node | str"] = field(default_factory=list)
+    children: list[Node | str] = field(default_factory=list)
 
 
 class _TreeParser(HTMLParser):

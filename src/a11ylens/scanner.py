@@ -89,15 +89,9 @@ def _is_hidden(node: Node) -> bool:
     return "display:none" in style or "visibility:hidden" in style
 
 
-def _text_content(
-    node: Node,
-    id_map: dict[str, Node],
-    visited: frozenset[str] = frozenset(),
-    *,
-    include_hidden: bool = False,
-) -> str:
+def _text_content(node: Node) -> str:
     """Get a useful text alternative from descendants and image alt text."""
-    if not include_hidden and _is_hidden(node):
+    if _is_hidden(node):
         return ""
     if node.tag in _NON_TEXT_TAGS:
         return ""
@@ -109,7 +103,7 @@ def _text_content(
             continue
         if child.tag in _NON_TEXT_TAGS:
             continue
-        if not include_hidden and _is_hidden(child):
+        if _is_hidden(child):
             continue
         if child.tag == "img":
             parts.append(_normalise(child.attrs.get("alt")))
@@ -117,9 +111,9 @@ def _text_content(
             title = next((item for item in child.children
                           if isinstance(item, Node) and item.tag == "title"), None)
             if title is not None:
-                parts.append(_text_content(title, id_map, visited))
+                parts.append(_text_content(title))
             else:
-                parts.append(_text_content(child, id_map, visited))
+                parts.append(_text_content(child))
         else:
             parts.append(_text_content(child, id_map, visited))
     return _normalise(" ".join(parts))
@@ -161,10 +155,19 @@ def _accessible_name(
         if input_type == "image":
             return _normalise(node.attrs.get("alt"))
 
-    text = _text_content(node, id_map, frozenset(next_visited))
+    text = _text_content(node)
     if text:
         return text
     return _normalise(node.attrs.get("title"))
+
+
+def _is_hidden_in_tree(node: Node, parents: dict[int, Node]) -> bool:
+    current: Node | None = node
+    while current is not None:
+        if _is_hidden(current):
+            return True
+        current = parents.get(id(current))
+    return False
 
 
 def _contains(parent: Node, target: Node) -> bool:
@@ -182,6 +185,15 @@ def scan_html(source: str, filename: str = "<string>") -> list[Issue]:
     parser.feed(source)
     parser.close()
     nodes = list(_walk(parser.root))
+    parents: dict[int, Node] = {}
+
+    def record_parents(parent: Node) -> None:
+        for child in parent.children:
+            if isinstance(child, Node):
+                parents[id(child)] = parent
+                record_parents(child)
+
+    record_parents(parser.root)
     issues: list[Issue] = []
 
     def add(rule: str, message: str, line: int, severity: str = "error") -> None:
@@ -212,12 +224,12 @@ def scan_html(source: str, filename: str = "<string>") -> list[Issue]:
             if "alt" not in node.attrs:
                 add("image-alt", "Image submit control is missing an alt attribute.", node.line)
 
-        if node.tag in {"a", "button"} and not _is_hidden(node) and not _accessible_name(node, id_map):
+        if node.tag in {"a", "button"} and not _is_hidden_in_tree(node, parents) and not _accessible_name(node, id_map):
             add("interactive-name", f"<{node.tag}> has no detectable accessible name.", node.line)
 
         if node.tag == "input":
             input_type = _normalise(node.attrs.get("type")).lower()
-            if input_type in {"button", "submit", "reset"} and not _is_hidden(node):
+            if input_type in {"button", "submit", "reset"} and not _is_hidden_in_tree(node, parents):
                 if not _accessible_name(node, id_map):
                     add("interactive-name", f"<input type=\"{input_type}\"> has no detectable accessible name.", node.line)
 
@@ -239,7 +251,7 @@ def scan_html(source: str, filename: str = "<string>") -> list[Issue]:
             ):
                 add("label-reference", f'Label points to missing form control id "{target_id}".', node.line)
 
-        if node.tag in _FORM_CONTROLS and not _is_hidden(node):
+        if node.tag in _FORM_CONTROLS and not _is_hidden_in_tree(node, parents):
             input_type = _normalise(node.attrs.get("type")).lower()
             if node.tag == "input" and input_type in {
                 "hidden", "submit", "button", "reset", "image"
@@ -249,11 +261,13 @@ def scan_html(source: str, filename: str = "<string>") -> list[Issue]:
             has_explicit_label = bool(control_id) and any(
                 label.tag == "label"
                 and _normalise(label.attrs.get("for")) == control_id
+                and not _is_hidden_in_tree(label, parents)
                 and bool(_accessible_name(label, id_map))
                 for label in nodes
             )
             has_wrapping_label = any(
                 label.tag == "label"
+                and not _is_hidden_in_tree(label, parents)
                 and _contains(label, node)
                 and bool(_accessible_name(label, id_map))
                 for label in nodes
@@ -267,7 +281,7 @@ def scan_html(source: str, filename: str = "<string>") -> list[Issue]:
 
     previous_heading_level: int | None = None
     for heading in (node for node in nodes if node.tag in _HEADING_TAGS):
-        if _is_hidden(heading):
+        if _is_hidden_in_tree(heading, parents):
             continue
         level = int(heading.tag[1])
         if previous_heading_level is not None and level > previous_heading_level + 1:

@@ -11,7 +11,9 @@ issues. Results are available in the terminal, JSON, or SARIF 2.1.0.
 
 ## What it checks
 
-- Images and image submit controls missing alternative text\n- Linked image-map areas without alternative text\n- Iframes without a descriptive `title` attribute
+- Images and image submit controls missing alternative text
+- Linked image-map areas without alternative text
+- Iframes without a descriptive `title` attribute
 - Links and buttons without a detectable accessible name
 - Common submit, reset, and button input controls without a detectable name
 - Input, select, and textarea controls without a detectable label
@@ -23,7 +25,8 @@ issues. Results are available in the terminal, JSON, or SARIF 2.1.0.
 
 See [the rule reference](docs/rules.md) for rule IDs, severity, recognised
 patterns, and known limitations. The [architecture notes](docs/architecture.md)
-describe the scanner pipeline and testing strategy.
+describe the scanner pipeline. A small [Python API](docs/api.md) is also
+available for integrating scans into other tools.
 
 ## Requirements
 

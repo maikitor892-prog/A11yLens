@@ -1,10 +1,16 @@
-"""Static HTML scanner. This is a heuristic checker, not a WCAG validator."""
+"""Static HTML accessibility checks.
+
+The scanner deliberately uses conservative heuristics. It does not render HTML,
+execute JavaScript, or implement the complete Accessible Name and Description
+Computation specification.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from pathlib import Path
+import re
 
 from .models import Issue
 
@@ -14,6 +20,8 @@ _VOID_TAGS = {
 }
 _FORM_CONTROLS = {"input", "select", "textarea"}
 _HEADING_TAGS = {f"h{level}" for level in range(1, 7)}
+_NON_TEXT_TAGS = {"script", "style", "template", "noscript"}
+_WHITESPACE = re.compile(r"\\s+")
 
 
 @dataclass
@@ -25,7 +33,7 @@ class Node:
 
 
 class _TreeParser(HTMLParser):
-    """Build a small tolerant tree so checks can inspect nested text and labels."""
+    """Build a small tolerant tree while retaining source line numbers."""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -33,9 +41,16 @@ class _TreeParser(HTMLParser):
         self.stack = [self.root]
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        node = Node(tag.lower(), dict(attrs), self.getpos()[0])
+        tag = tag.lower()
+        # HTML implicitly closes these elements when another of the same kind starts.
+        if tag in {"li", "dt", "dd", "option", "tr", "th", "td"}:
+            for index in range(len(self.stack) - 1, 0, -1):
+                if self.stack[index].tag == tag:
+                    del self.stack[index:]
+                    break
+        node = Node(tag, dict(attrs), self.getpos()[0])
         self.stack[-1].children.append(node)
-        if node.tag not in _VOID_TAGS:
+        if tag not in _VOID_TAGS:
             self.stack.append(node)
 
     def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -61,29 +76,95 @@ def _walk(node: Node):
             yield from _walk(child)
 
 
-def _text_content(node: Node) -> str:
-    """Return visible text plus alternative text from descendant images."""
+def _normalise(value: str | None) -> str:
+    return _WHITESPACE.sub(" ", value or "").strip()
+
+
+def _is_hidden(node: Node) -> bool:
+    if "hidden" in node.attrs or _normalise(node.attrs.get("aria-hidden")).lower() == "true":
+        return True
+    if node.tag == "input" and _normalise(node.attrs.get("type")).lower() == "hidden":
+        return True
+    style = _normalise(node.attrs.get("style")).lower().replace(" ", "")
+    return "display:none" in style or "visibility:hidden" in style
+
+
+def _text_content(
+    node: Node,
+    id_map: dict[str, Node],
+    visited: frozenset[str] = frozenset(),
+    *,
+    include_hidden: bool = False,
+) -> str:
+    """Get a useful text alternative from descendants and image alt text."""
+    if not include_hidden and _is_hidden(node):
+        return ""
+    if node.tag in _NON_TEXT_TAGS:
+        return ""
+
     parts: list[str] = []
     for child in node.children:
         if isinstance(child, str):
             parts.append(child)
+            continue
+        if child.tag in _NON_TEXT_TAGS:
+            continue
+        if not include_hidden and _is_hidden(child):
+            continue
+        if child.tag == "img":
+            parts.append(_normalise(child.attrs.get("alt")))
+        elif child.tag == "svg":
+            title = next((item for item in child.children
+                          if isinstance(item, Node) and item.tag == "title"), None)
+            if title is not None:
+                parts.append(_text_content(title, id_map, visited))
+            else:
+                parts.append(_text_content(child, id_map, visited))
         else:
-            parts.append(_text_content(child))
-            if child.tag == "img" and child.attrs.get("alt"):
-                parts.append(str(child.attrs["alt"]))
-    return " ".join(" ".join(parts).split())
+            parts.append(_text_content(child, id_map, visited))
+    return _normalise(" ".join(parts))
 
 
-def _has_name(node: Node, ids: set[str]) -> bool:
-    aria_label = str(node.attrs.get("aria-label") or "").strip()
+def _accessible_name(
+    node: Node,
+    id_map: dict[str, Node],
+    visited: frozenset[str] = frozenset(),
+) -> str:
+    """Approximate common HTML/ARIA naming patterns without claiming full spec support."""
+    element_id = _normalise(node.attrs.get("id"))
+    if element_id and element_id in visited:
+        return ""
+    next_visited = visited | ({element_id} if element_id else set())
+
+    labelledby = _normalise(node.attrs.get("aria-labelledby")).split()
+    if labelledby:
+        referenced = [
+            _accessible_name(id_map[reference], id_map, frozenset(next_visited) | {reference})
+            if reference in id_map else ""
+            for reference in labelledby
+        ]
+        name = _normalise(" ".join(referenced))
+        if name:
+            return name
+
+    aria_label = _normalise(node.attrs.get("aria-label"))
     if aria_label:
-        return True
+        return aria_label
 
-    labelledby = str(node.attrs.get("aria-labelledby") or "").split()
-    if labelledby and all(reference in ids for reference in labelledby):
-        return True
+    if node.tag == "img":
+        return _normalise(node.attrs.get("alt"))
 
-    return bool(_text_content(node).strip())
+    if node.tag == "input":
+        input_type = _normalise(node.attrs.get("type")).lower()
+        if input_type in {"button", "submit", "reset"}:
+            return _normalise(node.attrs.get("value"))
+        if input_type == "image":
+            return _normalise(node.attrs.get("alt"))
+
+    text = _text_content(node, id_map, frozenset(next_visited))
+    if text:
+        return text
+    return _normalise(node.attrs.get("title"))
 
 
 def _contains(parent: Node, target: Node) -> bool:
@@ -107,28 +188,41 @@ def scan_html(source: str, filename: str = "<string>") -> list[Issue]:
         issues.append(Issue(rule, message, filename, max(1, line), severity))
 
     html_nodes = [node for node in nodes if node.tag == "html"]
-    if not html_nodes or not str(html_nodes[0].attrs.get("lang") or "").strip():
+    if not html_nodes or not _normalise(html_nodes[0].attrs.get("lang")):
         add("html-lang", "The html element is missing a non-empty lang attribute.", 1)
 
-    ids = {str(node.attrs["id"]).strip() for node in nodes
-           if str(node.attrs.get("id") or "").strip()}
+    ids: set[str] = set()
+    id_map: dict[str, Node] = {}
     seen_ids: set[str] = set()
-
     for node in nodes:
-        element_id = str(node.attrs.get("id") or "").strip()
+        element_id = _normalise(node.attrs.get("id"))
         if element_id:
             if element_id in seen_ids:
                 add("duplicate-id", f'Duplicate id "{element_id}".', node.line)
             else:
                 seen_ids.add(element_id)
+                id_map[element_id] = node
+                ids.add(element_id)
 
+    for node in nodes:
+        element_id = _normalise(node.attrs.get("id"))
         if node.tag == "img" and "alt" not in node.attrs:
             add("image-alt", "Image is missing an alt attribute.", node.line)
 
-        if node.tag in {"a", "button"} and not _has_name(node, ids):
+        if node.tag == "input" and _normalise(node.attrs.get("type")).lower() == "image":
+            if "alt" not in node.attrs:
+                add("image-alt", "Image submit control is missing an alt attribute.", node.line)
+
+        if node.tag in {"a", "button"} and not _accessible_name(node, id_map):
             add("interactive-name", f"<{node.tag}> has no detectable accessible name.", node.line)
 
-        labelledby = str(node.attrs.get("aria-labelledby") or "").split()
+        if node.tag == "input":
+            input_type = _normalise(node.attrs.get("type")).lower()
+            if input_type in {"button", "submit", "reset"}:
+                if not _accessible_name(node, id_map):
+                    add("interactive-name", f"<input type=\"{input_type}\"> has no detectable accessible name.", node.line)
+
+        labelledby = _normalise(node.attrs.get("aria-labelledby")).split()
         missing_references = [reference for reference in labelledby if reference not in ids]
         if missing_references:
             add(
@@ -138,35 +232,44 @@ def scan_html(source: str, filename: str = "<string>") -> list[Issue]:
             )
 
         if node.tag == "label":
-            target_id = str(node.attrs.get("for") or "").strip()
+            target_id = _normalise(node.attrs.get("for"))
             if target_id and not any(
                 control.tag in _FORM_CONTROLS
-                and str(control.attrs.get("id") or "").strip() == target_id
+                and _normalise(control.attrs.get("id")) == target_id
                 for control in nodes
             ):
                 add("label-reference", f'Label points to missing form control id "{target_id}".', node.line)
 
         if node.tag in _FORM_CONTROLS:
-            input_type = str(node.attrs.get("type") or "").lower()
-            if node.tag == "input" and input_type in {"hidden", "submit", "button", "reset"}:
+            input_type = _normalise(node.attrs.get("type")).lower()
+            if node.tag == "input" and input_type in {
+                "hidden", "submit", "button", "reset", "image"
+            }:
                 continue
-            control_id = str(node.attrs.get("id") or "").strip()
+            control_id = _normalise(node.attrs.get("id"))
             has_explicit_label = bool(control_id) and any(
-                label.tag == "label" and str(label.attrs.get("for") or "").strip() == control_id
+                label.tag == "label"
+                and _normalise(label.attrs.get("for")) == control_id
+                and bool(_accessible_name(label, id_map))
                 for label in nodes
             )
             has_wrapping_label = any(
-                label.tag == "label" and _contains(label, node)
+                label.tag == "label"
+                and _contains(label, node)
+                and bool(_accessible_name(label, id_map))
                 for label in nodes
             )
-            has_aria = bool(str(node.attrs.get("aria-label") or "").strip())
-            labelledby = str(node.attrs.get("aria-labelledby") or "").split()
-            has_aria = has_aria or bool(labelledby and all(ref in ids for ref in labelledby))
+            has_aria = bool(_normalise(node.attrs.get("aria-label"))) or bool(
+                _accessible_name(node, id_map)
+                and _normalise(node.attrs.get("aria-labelledby"))
+            )
             if not (has_explicit_label or has_wrapping_label or has_aria):
                 add("form-label", f"<{node.tag}> has no detectable label.", node.line)
 
     previous_heading_level: int | None = None
     for heading in (node for node in nodes if node.tag in _HEADING_TAGS):
+        if _is_hidden(heading):
+            continue
         level = int(heading.tag[1])
         if previous_heading_level is not None and level > previous_heading_level + 1:
             add(

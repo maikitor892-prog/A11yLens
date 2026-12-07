@@ -11,7 +11,7 @@ issues. Results are available in the terminal, JSON, or SARIF 2.1.0.
 
 ## What it checks
 
-- Images and image submit controls missing an `alt` attribute
+- Images and image submit controls missing alternative text\n- Linked image-map areas without alternative text\n- Iframes without a descriptive `title` attribute
 - Links and buttons without a detectable accessible name
 - Common submit, reset, and button input controls without a detectable name
 - Input, select, and textarea controls without a detectable label

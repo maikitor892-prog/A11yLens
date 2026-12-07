@@ -46,7 +46,7 @@ def test_wrapping_label_is_accepted():
 
 
 def test_duplicate_id_reports_second_occurrence_line():
-    issues = scan_html('<html lang="en">\n<div id="x"></div>\n<p id="x"></p>\n</html>')
+    issues = scan_html('<html lang="en">\\n<div id="x"></div>\\n<p id="x"></p>\\n</html>')
     duplicate = next(issue for issue in issues if issue.rule_id == "duplicate-id")
     assert duplicate.line == 3
 
@@ -65,7 +65,6 @@ def test_normal_heading_sequence_is_accepted():
     assert "heading-order" not in rule_ids(
         '<html lang="en"><h1>Title</h1><h2>Section</h2><h3>Detail</h3></html>'
     )
-
 
 
 def test_aria_labelledby_with_existing_id_is_accepted():
@@ -205,3 +204,32 @@ def test_anchor_without_href_is_not_treated_as_link():
 def test_empty_href_anchor_is_still_checked_as_link():
     issues = scan_html('<html lang="en"><a href=""></a></html>')
     assert "interactive-name" in [issue.rule_id for issue in issues]
+
+
+def test_hidden_image_does_not_need_accessible_alt():
+    issues = scan_html(
+        '<html lang="en"><div hidden><img src="decorative.png"></div></html>'
+    )
+    assert "image-alt" not in [issue.rule_id for issue in issues]
+
+
+def test_image_hidden_by_inline_style_is_ignored():
+    issues = scan_html(
+        '<html lang="en"><img src="hidden.png" style="color:red; display: none !important"></html>'
+    )
+    assert "image-alt" not in [issue.rule_id for issue in issues]
+
+
+def test_style_substring_is_not_mistaken_for_hidden_state():
+    issues = scan_html(
+        '<html lang="en"><img src="visible.png" style="display:noneish"></html>'
+    )
+    assert "image-alt" in [issue.rule_id for issue in issues]
+
+
+def test_block_element_implicitly_closes_paragraph():
+    issues = scan_html(
+        '<html lang="en"><p>Text<div><img src="missing-alt.png"></div></html>'
+    )
+    image = next(issue for issue in issues if issue.rule_id == "image-alt")
+    assert image.line == 1

@@ -311,4 +311,4 @@ def test_iframe_with_title_is_accepted():
 
 
 def test_normalise_collapses_whitespace():
-    assert _normalise("  Save  \\n  changes  ") == "Save changes"
+    assert _normalise("  Save  \n  changes  ") == "Save changes"

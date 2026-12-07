@@ -1,4 +1,4 @@
-from a11ylens.scanner import scan_html, scan_path
+from a11ylens.scanner import _normalise, scan_html, scan_path
 
 
 def rule_ids(html: str) -> list[str]:
@@ -308,3 +308,7 @@ def test_iframe_with_title_is_accepted():
         '<html lang="en"><iframe src="/embed" title="Product video"></iframe></html>'
     )
     assert "iframe-title" not in [issue.rule_id for issue in issues]
+
+
+def test_normalise_collapses_whitespace():
+    assert _normalise("  Save  \\n  changes  ") == "Save changes"
